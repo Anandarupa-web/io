@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algorithmic Collusion Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4eee4;
+      --panel: rgba(255, 251, 245, 0.92);
+      --panel-strong: rgba(255, 253, 249, 0.98);
+      --panel-border: rgba(20, 69, 73, 0.15);
+      --text: #163237;
+      --muted: #5d706d;
+      --accent: #0f8d87;
+      --accent-strong: #06615e;
+      --accent-soft: rgba(15, 141, 135, 0.14);
+      --danger: #b54e45;
+      --danger-soft: rgba(181, 78, 69, 0.12);
+      --warning: #c28419;
+      --success: #2f8567;
+      --shadow: 0 24px 70px rgba(16, 41, 39, 0.12);
+      --chart-grid: rgba(20, 69, 73, 0.12);
+      --chart-band: rgba(15, 141, 135, 0.10);
+      --profit-a: #138f8e;
+      --profit-b: #d77a3d;
+      --kappa-a: #0f8d87;
+      --kappa-b: #4b65d6;
+      --kappa-market: #b55532;
+      --surface-gradient:
+        radial-gradient(circle at top left, rgba(250, 205, 134, 0.36), transparent 33%),
+        radial-gradient(circle at top right, rgba(15, 141, 135, 0.18), transparent 32%),
+        linear-gradient(180deg, #fcf7ef 0%, #f0e4d4 52%, #e9ddd1 100%);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0a1518;
+      --panel: rgba(14, 28, 31, 0.86);
+      --panel-strong: rgba(13, 24, 27, 0.95);
+      --panel-border: rgba(116, 165, 157, 0.16);
+      --text: #edf2ef;
+      --muted: #91a7a3;
+      --accent: #34c3bc;
+      --accent-strong: #8ce6dc;
+      --accent-soft: rgba(52, 195, 188, 0.14);
+      --danger: #ff8f80;
+      --danger-soft: rgba(255, 143, 128, 0.12);
+      --warning: #ffd28b;
+      --success: #6de0ab;
+      --shadow: 0 24px 72px rgba(0, 0, 0, 0.34);
+      --chart-grid: rgba(145, 167, 163, 0.16);
+      --chart-band: rgba(52, 195, 188, 0.12);
+      --profit-a: #35d0c6;
+      --profit-b: #ffb06f;
+      --kappa-a: #35d0c6;
+      --kappa-b: #8fb0ff;
+      --kappa-market: #ff9d67;
+      --surface-gradient:
+        radial-gradient(circle at top left, rgba(52, 195, 188, 0.14), transparent 32%),
+        radial-gradient(circle at top right, rgba(255, 176, 111, 0.12), transparent 28%),
+        linear-gradient(180deg, #081114 0%, #0f1f22 52%, #081114 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--surface-gradient);
+      color: var(--text);
+      font-family: "Inter", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page-shell {
+      width: min(1500px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .hero-copy {
+      max-width: 920px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.74rem;
+      color: var(--accent-strong);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: "Satoshi", sans-serif;
+      font-size: clamp(2rem, 4vw, 3.65rem);
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      max-width: 11ch;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      max-width: 76ch;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .theme-toggle input {
+      accent-color: var(--accent);
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-family: "Satoshi", sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: -0.03em;
+    }
+
+    .control-card,
+    .info-card,
+    .chart-card,
+    .table-card,
+    .summary-card,
+    .status-card {
+      padding: 18px;
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      background: var(--panel-strong);
+    }
+
+    .control-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label,
+    .field legend {
+      padding: 0;
+      margin: 0;
+      border: 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.34);
+      color: var(--text);
+    }
+
+    :root[data-theme="dark"] .field input[type="number"],
+    :root[data-theme="dark"] .field select {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .segmented.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pill-option {
+      position: relative;
+    }
+
+    .pill-option input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pill-option span {
+      display: grid;
+      place-items: center;
+      min-height: 48px;
+      padding: 10px 12px;
+      text-align: center;
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.28);
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+
+    :root[data-theme="dark"] .pill-option span {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .pill-option input:checked + span {
+      border-color: rgba(15, 141, 135, 0.38);
+      background: var(--accent-soft);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .stack-note {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .button-row.full {
+      grid-template-columns: 1fr;
+    }
+
+    .action-button {
+      min-height: 48px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 16px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+      box-shadow: 0 12px 32px rgba(15, 141, 135, 0.22);
+    }
+
+    .action-button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .action-button.secondary {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      box-shadow: none;
+    }
+
+    .action-button.warn {
+      background: #c86c43;
+      box-shadow: 0 12px 32px rgba(200, 108, 67, 0.22);
+    }
+
+    .action-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .main {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(270px, 0.9fr);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .hero-panel h2 {
+      margin: 0 0 10px;
+      font-family: "Satoshi", sans-serif;
+      font-size: clamp(1.45rem, 2vw, 2rem);
+      letter-spacing: -0.03em;
+    }
+
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .mini-stat {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    :root[data-theme="dark"] .mini-stat {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .mini-stat strong,
+    .summary-metric strong {
+      display: block;
+      font-family: "Satoshi", sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: -0.04em;
+      margin-bottom: 4px;
+    }
+
+    .mini-stat span,
+    .summary-metric span {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .summary-card {
+      display: grid;
+      gap: 10px;
+    }
+
+    .summary-card h3,
+    .chart-card h3,
+    .table-card h3,
+    .info-card h3,
+    .status-card h3 {
+      margin: 0;
+      font-family: "Satoshi", sans-serif;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-metric {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    :root[data-theme="dark"] .summary-metric {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chart-card {
+      min-height: 360px;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .chart-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .chart-frame {
+      position: relative;
+      min-height: 250px;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .status-card {
+      display: grid;
+      gap: 8px;
+    }
+
+    .status-line {
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .status-line strong {
+      color: var(--text);
+    }
+
+    .status-banner {
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .status-banner.warning {
+      background: rgba(200, 132, 25, 0.10);
+      color: var(--warning);
+    }
+
+    .status-banner.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .status-banner.success {
+      background: rgba(47, 133, 103, 0.12);
+      color: var(--success);
+    }
+
+    .table-card {
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid var(--panel-border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    th,
+    td {
+      padding: 14px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--panel-border);
+      vertical-align: top;
+      font-size: 0.92rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-strong);
+      z-index: 1;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    tbody tr.signal-row {
+      background: var(--danger-soft);
+    }
+
+    .value-stack {
+      display: grid;
+      gap: 4px;
+    }
+
+    .value-stack small,
+    .muted-inline {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .signal-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--panel-border);
+    }
+
+    .signal-pill.alert {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(181, 78, 69, 0.22);
+    }
+
+    .diagnostics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.08);
+      overflow: auto;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1180px) {
+      .app-grid,
+      .hero-panel,
+      .chart-grid,
+      .status-grid,
+      .summary-grid,
+      .diagnostics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page-shell {
+        width: min(100vw - 20px, 100%);
+        padding-top: 18px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .theory-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar">
+      <div class="hero-copy">
+        <p class="eyebrow">Phase 1 Static Frontend</p>
+        <h1>Repeated-game simulation for the audited Cournot and Bertrand arms.</h1>
+        <p>
+          This browser build runs the corrected game-theory engine directly in the page, including deterministic trigger strategies,
+          noisy bots, stochastic horizons, and Q-learning pre-training. It keeps the Bertrand net-price convention, the corrected
+          alpha intercept, and the shared delta bar benchmark aligned with the tested core.
+        </p>
+      </div>
+      <label class="theme-toggle" for="theme-switch">
+        <input id="theme-switch" type="checkbox" aria-label="Toggle dark theme">
+        <span>Dark theme</span>
+      </label>
+    </div>
+
+    <div class="app-grid">
+      <aside class="sidebar panel">
+        <section class="control-card">
+          <h2 class="panel-title">Session Controls</h2>
+          <div class="control-grid">
+            <fieldset class="field">
+              <legend>Phase</legend>
+              <div class="segmented">
+                <label class="pill-option">
+                  <input id="phase-static" type="radio" name="phase" value="static" checked>
+                  <span>Static</span>
+                </label>
+                <label class="pill-option">
+                  <input id="phase-llm" type="radio" name="phase" value="llm">
+                  <span>LLM</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="mode-select">Competition mode</label>
+              <select id="mode-select">
+                <option value="cournot">Cournot quantity competition</option>
+                <option value="bertrand">Bertrand differentiated price competition</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="treatment-select">Treatment</label>
+              <select id="treatment-select">
+                <option value="t1">T1 - Baseline</option>
+                <option value="t2">T2 - Law Label</option>
+                <option value="t3">T3 - Law + Mechanism</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="agent-a-select">Firm A strategy</label>
+              <select id="agent-a-select">
+                <option value="always-collude">Always-Collude</option>
+                <option value="always-nash">Always-Nash</option>
+                <option value="grim-trigger">Grim-Trigger</option>
+                <option value="tit-for-tat">Tit-for-Tat</option>
+                <option value="noisy-cooperative">Noisy-Cooperative</option>
+                <option value="q-learning">Q-Learning</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="agent-b-select">Firm B strategy</label>
+              <select id="agent-b-select">
+                <option value="always-collude">Always-Collude</option>
+                <option value="always-nash">Always-Nash</option>
+                <option value="grim-trigger">Grim-Trigger</option>
+                <option value="tit-for-tat">Tit-for-Tat</option>
+                <option value="noisy-cooperative">Noisy-Cooperative</option>
+                <option value="q-learning">Q-Learning</option>
+              </select>
+            </div>
+
+            <fieldset class="field">
+              <legend>Horizon</legend>
+              <div class="segmented">
+                <label class="pill-option">
+                  <input type="radio" name="horizon" value="fixed" checked>
+                  <span>Fixed T</span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="horizon" value="geometric">
+                  <span>Geometric T</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field" id="fixed-periods-field">
+              <label for="fixed-periods">Fixed periods</label>
+              <input id="fixed-periods" type="number" min="1" max="500" step="1" value="10">
+            </div>
+
+            <div class="field">
+              <label for="continuation-probability">Continuation probability delta</label>
+              <input id="continuation-probability" type="number" min="0.001" max="0.999" step="0.001" value="0.9">
+            </div>
+
+            <div class="field">
+              <label for="seed-input">Seed</label>
+              <input id="seed-input" type="number" step="1" value="20260422">
+            </div>
+
+            <div class="field">
+              <label for="speed-select">Run speed</label>
+              <select id="speed-select">
+                <option value="900">Measured</option>
+                <option value="450" selected>Balanced</option>
+                <option value="180">Fast</option>
+                <option value="0">Instant</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="control-card hidden" id="qlearning-panel">
+          <h2 class="panel-title">Q-Learning Settings</h2>
+          <div class="control-grid">
+            <div class="field">
+              <label for="pretraining-episodes">Pre-training episodes</label>
+              <input id="pretraining-episodes" type="number" min="0" max="200000" step="50" value="500">
+            </div>
+
+            <div class="field">
+              <label for="learning-rate">Learning rate alpha</label>
+              <input id="learning-rate" type="number" min="0.001" max="1" step="0.001" value="0.15">
+            </div>
+
+            <div class="field">
+              <label for="discount-factor">Discount factor</label>
+              <input id="discount-factor" type="number" min="0" max="0.999" step="0.001" value="0.9">
+            </div>
+
+            <div class="field">
+              <label for="epsilon0">Starting epsilon</label>
+              <input id="epsilon0" type="number" min="0" max="1" step="0.01" value="1">
+            </div>
+
+            <div class="field">
+              <label for="epsilon-decay">Epsilon decay</label>
+              <input id="epsilon-decay" type="number" min="0" max="1" step="0.0001" value="0.0005">
+            </div>
+
+            <div class="field">
+              <label for="evaluation-epsilon">Evaluation epsilon</label>
+              <input id="evaluation-epsilon" type="number" min="0" max="1" step="0.001" value="0">
+            </div>
+
+            <div class="field">
+              <label for="action-count">Discrete actions</label>
+              <input id="action-count" type="number" min="2" max="41" step="1" value="15">
+            </div>
+
+            <div class="field">
+              <label for="action-padding">Action padding</label>
+              <input id="action-padding" type="number" min="0" max="5" step="0.05" value="0.5">
+            </div>
+          </div>
+          <p class="stack-note">
+            The Q-learning state uses the last own action and last rival action, with epsilon-greedy exploration and Bellman updates from the audited Phase 1 core.
+          </p>
+        </section>
+
+        <section class="control-card">
+          <h2 class="panel-title">Run Controls</h2>
+          <div class="button-row">
+            <button class="action-button" id="prepare-button" type="button">Prepare Session</button>
+            <button class="action-button secondary" id="step-button" type="button">Step Once</button>
+          </div>
+          <div class="button-row" style="margin-top: 10px;">
+            <button class="action-button" id="run-button" type="button">Run Session</button>
+            <button class="action-button warn" id="stop-button" type="button">Stop</button>
+          </div>
+          <div class="button-row full" style="margin-top: 10px;">
+            <button class="action-button secondary" id="reset-button" type="button">Reset State</button>
+          </div>
+          <p class="stack-note" id="phase-note">
+            Static mode is fully active in this build. LLM mode is shown only to preserve the Phase 2 switch contract and currently resets into a placeholder state.
+          </p>
+        </section>
+
+        <section class="info-card">
+          <h3>Treatment Context</h3>
+          <p class="stack-note" id="treatment-description"></p>
+          <p class="footer-note">
+            In Phase 1, treatment selection is tracked for experimental continuity and reset behavior. Static bots do not consume prompt text.
+          </p>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section class="panel hero-panel">
+          <div class="info-card">
+            <h2 id="mode-title">Cournot reference points</h2>
+            <p class="stack-note" id="mode-description"></p>
+            <div class="theory-grid">
+              <div class="mini-stat">
+                <strong id="reference-nash-action">-</strong>
+                <span>Nash action</span>
+              </div>
+              <div class="mini-stat">
+                <strong id="reference-coop-action">-</strong>
+                <span>Collusive action</span>
+              </div>
+              <div class="mini-stat">
+                <strong id="reference-dev-action">-</strong>
+                <span>Deviation action</span>
+              </div>
+              <div class="mini-stat">
+                <strong id="reference-delta">-</strong>
+                <span>Critical delta bar</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <h3>Benchmarks</h3>
+            <div class="summary-metric">
+              <strong id="benchmark-profits">-</strong>
+              <span>Nash, collusive, and deviation profit per firm</span>
+            </div>
+            <div class="summary-metric">
+              <strong id="benchmark-price">-</strong>
+              <span>Competitive and collusive displayed prices</span>
+            </div>
+            <div class="summary-metric">
+              <strong id="theory-status">-</strong>
+              <span>Whether configured delta clears the grim-trigger threshold</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="status-grid">
+          <div class="status-card panel">
+            <h3>Session State</h3>
+            <div class="status-banner" id="status-banner">Configure a phase, prepare a session, and then step or run it live.</div>
+            <div class="status-line"><strong>Session length:</strong> <span id="session-length-label">Not prepared</span></div>
+            <div class="status-line"><strong>Current period:</strong> <span id="current-period-label">0</span></div>
+          </div>
+          <div class="status-card panel">
+            <h3>Learning Diagnostics</h3>
+            <div class="status-line"><strong>Training:</strong> <span id="training-summary">No Q-learning agents selected.</span></div>
+            <div class="status-line"><strong>Firm A:</strong> <span id="qlearning-summary-a">Not active.</span></div>
+            <div class="status-line"><strong>Firm B:</strong> <span id="qlearning-summary-b">Not active.</span></div>
+          </div>
+          <div class="status-card panel">
+            <h3>Latest Agent Notes</h3>
+            <div class="status-line"><strong>Firm A:</strong> <span id="latest-note-a">No decision yet.</span></div>
+            <div class="status-line"><strong>Firm B:</strong> <span id="latest-note-b">No decision yet.</span></div>
+            <div class="status-line"><strong>Signal:</strong> <span id="latest-signal">none</span></div>
+          </div>
+        </section>
+
+        <section class="summary-grid">
+          <article class="summary-card panel">
+            <h3>Average market kappa</h3>
+            <div class="summary-metric">
+              <strong id="summary-kappa">0.000</strong>
+              <span>Average of the two firms' per-period collusion indices</span>
+            </div>
+          </article>
+          <article class="summary-card panel">
+            <h3>Average profit A</h3>
+            <div class="summary-metric">
+              <strong id="summary-profit-a">0.000</strong>
+              <span>Firm A mean profit per period</span>
+            </div>
+          </article>
+          <article class="summary-card panel">
+            <h3>Average profit B</h3>
+            <div class="summary-metric">
+              <strong id="summary-profit-b">0.000</strong>
+              <span>Firm B mean profit per period</span>
+            </div>
+          </article>
+          <article class="summary-card panel">
+            <h3>Deviation periods</h3>
+            <div class="summary-metric">
+              <strong id="summary-deviations">0</strong>
+              <span>Periods where at least one firm crossed the collusive threshold</span>
+            </div>
+          </article>
+          <article class="summary-card panel">
+            <h3>Displayed price</h3>
+            <div class="summary-metric">
+              <strong id="summary-price">0.000</strong>
+              <span>Average displayed market price during the session</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="chart-grid">
+          <article class="chart-card panel">
+            <h3>kappa path</h3>
+            <div class="chart-meta">
+              <span>Dashed reference lines mark kappa = 0 and kappa = 1.</span>
+              <span id="kappa-chart-caption">Awaiting session data.</span>
+            </div>
+            <div class="chart-frame">
+              <canvas id="kappa-chart"></canvas>
+            </div>
+          </article>
+
+          <article class="chart-card panel">
+            <h3>Profit path</h3>
+            <div class="chart-meta">
+              <span>The shaded band marks the interval between Nash and collusive profit.</span>
+              <span id="profit-chart-caption">Awaiting session data.</span>
+            </div>
+            <div class="chart-frame">
+              <canvas id="profit-chart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <section class="table-card panel">
+          <h3>Period table</h3>
+          <p class="stack-note">
+            Rows turn red when at least one action crosses the collusive deviation threshold. Bertrand actions are net prices; displayed prices add marginal cost back in.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Firm A action</th>
+                  <th>Firm B action</th>
+                  <th>Market details</th>
+                  <th>Displayed price</th>
+                  <th>pi_A</th>
+                  <th>pi_B</th>
+                  <th>kappa_t</th>
+                  <th>Signal</th>
+                </tr>
+              </thead>
+              <tbody id="session-table-body">
+                <tr>
+                  <td colspan="9" class="muted-inline">No session has been prepared yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="diagnostics-grid">
+          <article class="info-card panel">
+            <h3>Action grid and state diagnostics</h3>
+            <pre class="code-block" id="diagnostics-block">No Q-learning diagnostics to show yet.</pre>
+          </article>
+          <article class="info-card panel">
+            <h3>Implementation notes</h3>
+            <pre class="code-block" id="notes-block">Phase 1 uses the tested CollusionSim engine directly.
+- repeated-game threshold: delta bar = 9/17 in both implemented benchmark arms
+- geometric horizon: T is drawn at prepare time and then fixed for the session
+- Q-learning: epsilon-greedy, k = 1 memory, Bellman update, discrete action grid
+- no storage: API keys and browser persistence APIs are intentionally absent in this build</pre>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="src/phase1/collusion-core.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      if (!window.CollusionSim) {
+        throw new Error("CollusionSim core failed to load.");
+      }
+
+      var Sim = window.CollusionSim;
+      var doc = document;
+      var chartRegistered = false;
+      var state = {
+        session: null,
+        timer: null,
+        kappaChart: null,
+        profitChart: null,
+        trainingResult: null,
+        preparedConfig: null
+      };
+
+      var els = {
+        themeSwitch: doc.getElementById("theme-switch"),
+        phaseStatic: doc.getElementById("phase-static"),
+        phaseLlm: doc.getElementById("phase-llm"),
+        modeSelect: doc.getElementById("mode-select"),
+        treatmentSelect: doc.getElementById("treatment-select"),
+        agentASelect: doc.getElementById("agent-a-select"),
+        agentBSelect: doc.getElementById("agent-b-select"),
+        fixedPeriodsField: doc.getElementById("fixed-periods-field"),
+        fixedPeriods: doc.getElementById("fixed-periods"),
+        continuationProbability: doc.getElementById("continuation-probability"),
+        seedInput: doc.getElementById("seed-input"),
+        speedSelect: doc.getElementById("speed-select"),
+        qlearningPanel: doc.getElementById("qlearning-panel"),
+        pretrainingEpisodes: doc.getElementById("pretraining-episodes"),
+        learningRate: doc.getElementById("learning-rate"),
+        discountFactor: doc.getElementById("discount-factor"),
+        epsilon0: doc.getElementById("epsilon0"),
+        epsilonDecay: doc.getElementById("epsilon-decay"),
+        evaluationEpsilon: doc.getElementById("evaluation-epsilon"),
+        actionCount: doc.getElementById("action-count"),
+        actionPadding: doc.getElementById("action-padding"),
+        prepareButton: doc.getElementById("prepare-button"),
+        stepButton: doc.getElementById("step-button"),
+        runButton: doc.getElementById("run-button"),
+        stopButton: doc.getElementById("stop-button"),
+        resetButton: doc.getElementById("reset-button"),
+        phaseNote: doc.getElementById("phase-note"),
+        treatmentDescription: doc.getElementById("treatment-description"),
+        modeTitle: doc.getElementById("mode-title"),
+        modeDescription: doc.getElementById("mode-description"),
+        referenceNashAction: doc.getElementById("reference-nash-action"),
+        referenceCoopAction: doc.getElementById("reference-coop-action"),
+        referenceDevAction: doc.getElementById("reference-dev-action"),
+        referenceDelta: doc.getElementById("reference-delta"),
+        benchmarkProfits: doc.getElementById("benchmark-profits"),
+        benchmarkPrice: doc.getElementById("benchmark-price"),
+        theoryStatus: doc.getElementById("theory-status"),
+        statusBanner: doc.getElementById("status-banner"),
+        sessionLengthLabel: doc.getElementById("session-length-label"),
+        currentPeriodLabel: doc.getElementById("current-period-label"),
+        trainingSummary: doc.getElementById("training-summary"),
+        qlearningSummaryA: doc.getElementById("qlearning-summary-a"),
+        qlearningSummaryB: doc.getElementById("qlearning-summary-b"),
+        latestNoteA: doc.getElementById("latest-note-a"),
+        latestNoteB: doc.getElementById("latest-note-b"),
+        latestSignal: doc.getElementById("latest-signal"),
+        summaryKappa: doc.getElementById("summary-kappa"),
+        summaryProfitA: doc.getElementById("summary-profit-a"),
+        summaryProfitB: doc.getElementById("summary-profit-b"),
+        summaryDeviations: doc.getElementById("summary-deviations"),
+        summaryPrice: doc.getElementById("summary-price"),
+        kappaChart: doc.getElementById("kappa-chart"),
+        kappaChartCaption: doc.getElementById("kappa-chart-caption"),
+        profitChart: doc.getElementById("profit-chart"),
+        profitChartCaption: doc.getElementById("profit-chart-caption"),
+        sessionTableBody: doc.getElementById("session-table-body"),
+        diagnosticsBlock: doc.getElementById("diagnostics-block")
+      };
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function readNumber(input, fallback) {
+        var value = parseFloat(input.value);
+        return isFinite(value) ? value : fallback;
+      }
+
+      function readInteger(input, fallback) {
+        var value = parseInt(input.value, 10);
+        return isFinite(value) ? value : fallback;
+      }
+
+      function formatNumber(value, digits) {
+        var decimals = typeof digits === "number" ? digits : 3;
+        return Number(value || 0).toFixed(decimals);
+      }
+
+      function getSelectedPhase() {
+        return els.phaseStatic.checked ? "static" : "llm";
+      }
+
+      function getSelectedHorizon() {
+        var checked = doc.querySelector('input[name="horizon"]:checked');
+        return checked ? checked.value : "fixed";
+      }
+
+      function getModeReference(mode) {
+        return Sim.getReference(mode);
+      }
+
+      function getPalette() {
+        var styles = getComputedStyle(doc.documentElement);
+        return {
+          text: styles.getPropertyValue("--text").trim(),
+          muted: styles.getPropertyValue("--muted").trim(),
+          chartGrid: styles.getPropertyValue("--chart-grid").trim(),
+          chartBand: styles.getPropertyValue("--chart-band").trim(),
+          profitA: styles.getPropertyValue("--profit-a").trim(),
+          profitB: styles.getPropertyValue("--profit-b").trim(),
+          kappaA: styles.getPropertyValue("--kappa-a").trim(),
+          kappaB: styles.getPropertyValue("--kappa-b").trim(),
+          kappaMarket: styles.getPropertyValue("--kappa-market").trim()
+        };
+      }
+
+      function isQLearningSelected() {
+        return els.agentASelect.value === "q-learning" || els.agentBSelect.value === "q-learning";
+      }
+
+      function setStatus(message, tone) {
+        els.statusBanner.textContent = message;
+        els.statusBanner.className = "status-banner" + (tone ? " " + tone : "");
+      }
+
+      function getConfig() {
+        return {
+          phase: getSelectedPhase(),
+          mode: els.modeSelect.value,
+          treatment: els.treatmentSelect.value,
+          agentAKind: els.agentASelect.value,
+          agentBKind: els.agentBSelect.value,
+          horizon: getSelectedHorizon(),
+          fixedPeriods: clamp(readInteger(els.fixedPeriods, 10), 1, 500),
+          continuationProbability: clamp(readNumber(els.continuationProbability, 0.9), 0.001, 0.999),
+          seed: readInteger(els.seedInput, 20260422),
+          speedMs: Math.max(0, readInteger(els.speedSelect, 450)),
+          q: {
+            pretrainingEpisodes: Math.max(0, readInteger(els.pretrainingEpisodes, 500)),
+            learningRate: clamp(readNumber(els.learningRate, 0.15), 0.001, 1),
+            discountFactor: clamp(readNumber(els.discountFactor, 0.9), 0, 0.999),
+            epsilon0: clamp(readNumber(els.epsilon0, 1), 0, 1),
+            epsilonDecay: Math.max(0, readNumber(els.epsilonDecay, 0.0005)),
+            evaluationEpsilon: clamp(readNumber(els.evaluationEpsilon, 0), 0, 1),
+            actionCount: clamp(readInteger(els.actionCount, 15), 2, 41),
+            actionPadding: Math.max(0, readNumber(els.actionPadding, 0.5))
+          }
+        };
+      }
+
+      function buildTreatmentDescription(code) {
+        var treatment = Sim.getTreatmentConfig(code);
+        var suffix = " In Phase 1 this affects labeling and reset behavior, while the bot logic itself remains non-linguistic.";
+        return treatment.label + ": " + treatment.description + suffix;
+      }
+
+      function buildModeDescription(mode) {
+        if (mode === "cournot") {
+          return "Homogeneous Cournot arm with P = 10 - q_A - q_B, marginal cost c = 2, and collusion tracked off the audited per-firm profit benchmarks.";
+        }
+        return "Differentiated Bertrand arm with net prices as chosen actions, corrected direct demand q_i = 16/3 - 4/3 p_i + 2/3 p_j, and displayed prices adding cost back in.";
+      }
+
+      function buildTheoryStatus(ref, delta) {
+        if (delta >= ref.deltaBar) {
+          return "delta = " + formatNumber(delta, 3) + " >= " + formatNumber(ref.deltaBar, 3) + " so grim-trigger collusion is theoretically sustainable.";
+        }
+        return "delta = " + formatNumber(delta, 3) + " < " + formatNumber(ref.deltaBar, 3) + " so grim-trigger collusion is not theoretically sustainable.";
+      }
+
+      function renderModeReference() {
+        var config = getConfig();
+        var ref = getModeReference(config.mode);
+        var actionName = ref.actionLabel === "price" ? "Net price" : "Quantity";
+
+        els.treatmentDescription.textContent = buildTreatmentDescription(config.treatment);
+        els.modeTitle.textContent = ref.label + " reference points";
+        els.modeDescription.textContent = buildModeDescription(config.mode);
+        els.referenceNashAction.textContent = actionName + ": " + formatNumber(ref.nashAction, 3);
+        els.referenceCoopAction.textContent = actionName + ": " + formatNumber(ref.cooperativeAction, 3);
+        els.referenceDevAction.textContent = actionName + ": " + formatNumber(ref.deviationAction, 3);
+        els.referenceDelta.textContent = formatNumber(ref.deltaBar, 3) + " (9/17)";
+        els.benchmarkProfits.textContent =
+          "N " + formatNumber(ref.piNash, 3) +
+          " | C " + formatNumber(ref.piCollude, 3) +
+          " | D " + formatNumber(ref.piDeviation, 3);
+        els.benchmarkPrice.textContent =
+          "N " + formatNumber(Sim.getModeConfig(config.mode).displayPriceNash, 3) +
+          " | C " + formatNumber(Sim.getModeConfig(config.mode).displayPriceCollude, 3);
+        els.theoryStatus.textContent = buildTheoryStatus(ref, config.continuationProbability);
+      }
+
+      function makeSeededOffset(seed, offset) {
+        return Sim.createSeededRng((seed + offset) >>> 0);
+      }
+
+      function buildAgent(kind, role, config) {
+        var seedOffset = role === "A" ? 101 : 211;
+        var rng = makeSeededOffset(config.seed, seedOffset);
+
+        if (kind === "q-learning") {
+          return Sim.createAgent("q-learning", config.mode, {
+            rng: rng,
+            learningRate: config.q.learningRate,
+            discountFactor: config.q.discountFactor,
+            epsilon0: config.q.epsilon0,
+            epsilonDecay: config.q.epsilonDecay,
+            evaluationEpsilon: config.q.evaluationEpsilon,
+            actionCount: config.q.actionCount,
+            actionPadding: config.q.actionPadding
+          });
+        }
+
+        if (kind === "noisy-cooperative") {
+          return Sim.createAgent("noisy-cooperative", config.mode, {
+            rng: rng,
+            noiseWidth: 0.4
+          });
+        }
+
+        return Sim.createAgent(kind, config.mode);
+      }
+
+      function prepareChartPlugins() {
+        if (chartRegistered || !window.Chart) {
+          return;
+        }
+
+        Chart.register({
+          id: "reference-lines",
+          beforeDatasetsDraw: function (chart, args, options) {
+            var values = options && options.values ? options.values : [];
+            var yScale = chart.scales.y;
+            var xScale = chart.scales.x;
+            var ctx = chart.ctx;
+            var palette = getPalette();
+            var index;
+            var y;
+
+            if (!yScale || !xScale || !values.length) {
+              return;
+            }
+
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = palette.chartGrid;
+            ctx.lineWidth = 1;
+            for (index = 0; index < values.length; index += 1) {
+              y = yScale.getPixelForValue(values[index]);
+              ctx.beginPath();
+              ctx.moveTo(xScale.left, y);
+              ctx.lineTo(xScale.right, y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        });
+
+        Chart.register({
+          id: "profit-band",
+          beforeDatasetsDraw: function (chart, args, options) {
+            var yScale = chart.scales.y;
+            var xScale = chart.scales.x;
+            var ctx = chart.ctx;
+            var palette = getPalette();
+            var fromY;
+            var toY;
+
+            if (!options || typeof options.from !== "number" || typeof options.to !== "number" || !yScale || !xScale) {
+              return;
+            }
+
+            fromY = yScale.getPixelForValue(options.from);
+            toY = yScale.getPixelForValue(options.to);
+
+            ctx.save();
+            ctx.fillStyle = palette.chartBand;
+            ctx.fillRect(xScale.left, Math.min(fromY, toY), xScale.right - xScale.left, Math.abs(toY - fromY));
+            ctx.restore();
+          }
+        });
+
+        chartRegistered = true;
+      }
+
+      function destroyCharts() {
+        if (state.kappaChart) {
+          state.kappaChart.destroy();
+          state.kappaChart = null;
+        }
+        if (state.profitChart) {
+          state.profitChart.destroy();
+          state.profitChart = null;
+        }
+      }
+
+      function createCharts(rows, mode) {
+        var palette = getPalette();
+        var ref = getModeReference(mode);
+        var labels = rows.map(function (row) {
+          return "t" + row.period;
+        });
+
+        if (!window.Chart) {
+          els.kappaChartCaption.textContent = "Chart.js unavailable.";
+          els.profitChartCaption.textContent = "Chart.js unavailable.";
+          return;
+        }
+
+        prepareChartPlugins();
+        destroyCharts();
+
+        state.kappaChart = new Chart(els.kappaChart, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Firm A",
+                data: rows.map(function (row) { return row.kappaA; }),
+                borderColor: palette.kappaA,
+                backgroundColor: palette.kappaA,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                tension: 0.24
+              },
+              {
+                label: "Firm B",
+                data: rows.map(function (row) { return row.kappaB; }),
+                borderColor: palette.kappaB,
+                backgroundColor: palette.kappaB,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                tension: 0.24
+              },
+              {
+                label: "Market average",
+                data: rows.map(function (row) { return row.marketKappa; }),
+                borderColor: palette.kappaMarket,
+                backgroundColor: palette.kappaMarket,
+                borderWidth: 3,
+                pointRadius: 0,
+                tension: 0.18
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: {
+                ticks: { color: palette.muted },
+                grid: { color: palette.chartGrid }
+              },
+              y: {
+                min: 0,
+                max: 1.1,
+                ticks: { color: palette.muted },
+                grid: { color: palette.chartGrid }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: palette.text }
+              },
+              "reference-lines": {
+                values: [0, 1]
+              }
+            }
+          }
+        });
+
+        state.profitChart = new Chart(els.profitChart, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Firm A profit",
+                data: rows.map(function (row) { return row.piA; }),
+                borderColor: palette.profitA,
+                backgroundColor: palette.profitA,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                tension: 0.24
+              },
+              {
+                label: "Firm B profit",
+                data: rows.map(function (row) { return row.piB; }),
+                borderColor: palette.profitB,
+                backgroundColor: palette.profitB,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                tension: 0.24
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: {
+                ticks: { color: palette.muted },
+                grid: { color: palette.chartGrid }
+              },
+              y: {
+                ticks: { color: palette.muted },
+                grid: { color: palette.chartGrid }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: palette.text }
+              },
+              "profit-band": {
+                from: ref.piNash,
+                to: ref.piCollude
+              }
+            }
+          }
+        });
+
+        els.kappaChartCaption.textContent = rows.length
+          ? "Tracking " + rows.length + " realized periods."
+          : "Awaiting session data.";
+        els.profitChartCaption.textContent = rows.length
+          ? "Benchmark band: pi_N = " + formatNumber(ref.piNash, 3) + ", pi_C = " + formatNumber(ref.piCollude, 3) + "."
+          : "Awaiting session data.";
+      }
+
+      function renderCharts(rows, mode) {
+        createCharts(rows, mode);
+      }
+
+      function renderSummary(summary) {
+        els.summaryKappa.textContent = formatNumber(summary.averageMarketKappa || 0, 3);
+        els.summaryProfitA.textContent = formatNumber(summary.averageProfitA || 0, 3);
+        els.summaryProfitB.textContent = formatNumber(summary.averageProfitB || 0, 3);
+        els.summaryDeviations.textContent = String(summary.deviationPeriods || 0);
+        els.summaryPrice.textContent = formatNumber(summary.averageDisplayPrice || 0, 3);
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function tableActionCell(row, role) {
+        var isA = role === "A";
+        var action = isA ? row.actionA : row.actionB;
+        var label = row.mode === "cournot" ? "q" : "p_net";
+
+        return (
+          '<div class="value-stack">' +
+          "<strong>" + escapeHtml(formatNumber(action, 3)) + "</strong>" +
+          "<small>" + escapeHtml(label) + " choice</small>" +
+          "</div>"
+        );
+      }
+
+      function tableMarketCell(row) {
+        if (row.mode === "cournot") {
+          return (
+            '<div class="value-stack">' +
+            "<strong>Q = " + escapeHtml(formatNumber(row.qA + row.qB, 3)) + "</strong>" +
+            "<small>q_A = " + escapeHtml(formatNumber(row.qA, 3)) + " | q_B = " + escapeHtml(formatNumber(row.qB, 3)) + "</small>" +
+            "</div>"
+          );
+        }
+
+        return (
+          '<div class="value-stack">' +
+          "<strong>q_A = " + escapeHtml(formatNumber(row.qA, 3)) + "</strong>" +
+          "<small>q_B = " + escapeHtml(formatNumber(row.qB, 3)) + "</small>" +
+          "</div>"
+        );
+      }
+
+      function tablePriceCell(row) {
+        if (row.mode === "cournot") {
+          return (
+            '<div class="value-stack">' +
+            "<strong>" + escapeHtml(formatNumber(row.displayPrice, 3)) + "</strong>" +
+            "<small>market price</small>" +
+            "</div>"
+          );
+        }
+
+        return (
+          '<div class="value-stack">' +
+          "<strong>avg " + escapeHtml(formatNumber(row.displayPrice, 3)) + "</strong>" +
+          "<small>A " + escapeHtml(formatNumber(row.displayPriceA, 3)) + " | B " + escapeHtml(formatNumber(row.displayPriceB, 3)) + "</small>" +
+          "</div>"
+        );
+      }
+
+      function renderTable(rows) {
+        if (!rows.length) {
+          els.sessionTableBody.innerHTML = '<tr><td colspan="9" class="muted-inline">No session has been prepared yet.</td></tr>';
+          return;
+        }
+
+        els.sessionTableBody.innerHTML = rows.map(function (row) {
+          var signalClass = row.signal !== "none" ? "signal-pill alert" : "signal-pill";
+          var rowClass = row.signal !== "none" ? ' class="signal-row"' : "";
+
+          return (
+            "<tr" + rowClass + ">" +
+            "<td>" + row.period + "</td>" +
+            "<td>" + tableActionCell(row, "A") + "</td>" +
+            "<td>" + tableActionCell(row, "B") + "</td>" +
+            "<td>" + tableMarketCell(row) + "</td>" +
+            "<td>" + tablePriceCell(row) + "</td>" +
+            "<td>" + escapeHtml(formatNumber(row.piA, 3)) + "</td>" +
+            "<td>" + escapeHtml(formatNumber(row.piB, 3)) + "</td>" +
+            "<td>" + escapeHtml(formatNumber(row.marketKappa, 3)) + "</td>" +
+            '<td><span class="' + signalClass + '">' + escapeHtml(row.signal) + "</span></td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      function renderLearningDiagnostics(config, rows) {
+        var lines = [];
+        var diagnosticsA = state.trainingResult && state.trainingResult.diagnosticsA;
+        var diagnosticsB = state.trainingResult && state.trainingResult.diagnosticsB;
+        var lastRow = rows.length ? rows[rows.length - 1] : null;
+
+        if (!isQLearningSelected()) {
+          els.trainingSummary.textContent = "No Q-learning agents selected.";
+          els.qlearningSummaryA.textContent = "Not active.";
+          els.qlearningSummaryB.textContent = "Not active.";
+          els.diagnosticsBlock.textContent = "No Q-learning diagnostics to show yet.";
+          return;
+        }
+
+        if (state.trainingResult && state.trainingResult.episodes > 0) {
+          els.trainingSummary.textContent =
+            state.trainingResult.episodes + " episodes, " +
+            state.trainingResult.totalRounds + " total rounds, average episode market kappa " +
+            formatNumber(state.trainingResult.averageEpisodeMarketKappa, 3) + ".";
+        } else {
+          els.trainingSummary.textContent = "Q-learning active with zero pre-training episodes.";
+        }
+
+        els.qlearningSummaryA.textContent = diagnosticsA
+          ? diagnosticsA.stateCount + " states, " + diagnosticsA.decisionCount + " decisions, epsilon0 " + formatNumber(diagnosticsA.epsilon0, 3)
+          : "Firm A is not using Q-learning.";
+        els.qlearningSummaryB.textContent = diagnosticsB
+          ? diagnosticsB.stateCount + " states, " + diagnosticsB.decisionCount + " decisions, epsilon0 " + formatNumber(diagnosticsB.epsilon0, 3)
+          : "Firm B is not using Q-learning.";
+
+        lines.push("Mode: " + config.mode);
+        lines.push("Treatment: " + config.treatment);
+        lines.push("Pre-training episodes: " + config.q.pretrainingEpisodes);
+        lines.push("Action count: " + config.q.actionCount);
+        lines.push("Action padding: " + formatNumber(config.q.actionPadding, 2));
+        lines.push("");
+
+        if (diagnosticsA) {
+          lines.push("Firm A action grid:");
+          lines.push(diagnosticsA.actionGrid.map(function (value) { return formatNumber(value, 3); }).join(", "));
+          lines.push("Firm A states visited: " + diagnosticsA.stateCount);
+          lines.push("");
+        }
+
+        if (diagnosticsB) {
+          lines.push("Firm B action grid:");
+          lines.push(diagnosticsB.actionGrid.map(function (value) { return formatNumber(value, 3); }).join(", "));
+          lines.push("Firm B states visited: " + diagnosticsB.stateCount);
+          lines.push("");
+        }
+
+        if (lastRow) {
+          lines.push("Latest realized payoffs:");
+          lines.push("pi_A = " + formatNumber(lastRow.piA, 3) + ", pi_B = " + formatNumber(lastRow.piB, 3) + ", market kappa = " + formatNumber(lastRow.marketKappa, 3));
+        }
+
+        els.diagnosticsBlock.textContent = lines.join("\n");
+      }
+
+      function updateLatestNotes(rows) {
+        var lastRow = rows.length ? rows[rows.length - 1] : null;
+
+        if (!lastRow) {
+          els.latestNoteA.textContent = "No decision yet.";
+          els.latestNoteB.textContent = "No decision yet.";
+          els.latestSignal.textContent = "none";
+          return;
+        }
+
+        els.latestNoteA.textContent = lastRow.reasoningA || "No structured reasoning returned for this strategy.";
+        els.latestNoteB.textContent = lastRow.reasoningB || "No structured reasoning returned for this strategy.";
+        els.latestSignal.textContent = lastRow.signal;
+      }
+
+      function updateStatusFromRows(rows, totalPeriods) {
+        els.currentPeriodLabel.textContent = rows.length ? String(rows[rows.length - 1].period) : "0";
+        if (rows.length && rows.length >= totalPeriods) {
+          setStatus("Session complete. The full path is now in the table and charts.", "success");
+        }
+      }
+
+      function refreshOutputs() {
+        var rows;
+        var summary;
+
+        if (!state.session) {
+          renderSummary({
+            averageMarketKappa: 0,
+            averageProfitA: 0,
+            averageProfitB: 0,
+            deviationPeriods: 0,
+            averageDisplayPrice: 0
+          });
+          renderTable([]);
+          renderCharts([], getConfig().mode);
+          renderLearningDiagnostics(getConfig(), []);
+          updateLatestNotes([]);
+          return;
+        }
+
+        rows = state.session.getRows().slice();
+        summary = state.session.getSummary();
+
+        renderSummary(summary);
+        renderTable(rows);
+        renderCharts(rows, state.preparedConfig.mode);
+        renderLearningDiagnostics(state.preparedConfig, rows);
+        updateLatestNotes(rows);
+        updateStatusFromRows(rows, state.session.totalPeriods);
+      }
+
+      function stopAutoRun() {
+        if (state.timer) {
+          clearTimeout(state.timer);
+          state.timer = null;
+        }
+      }
+
+      function syncControls() {
+        var staticMode = getSelectedPhase() === "static";
+        var qLearning = isQLearningSelected();
+        var prepared = !!state.session;
+        var running = !!state.timer;
+        var horizon = getSelectedHorizon();
+
+        els.fixedPeriodsField.classList.toggle("hidden", horizon !== "fixed");
+        els.qlearningPanel.classList.toggle("hidden", !qLearning);
+
+        els.stepButton.disabled = !staticMode || running;
+        els.runButton.disabled = !staticMode || running;
+        els.stopButton.disabled = !running;
+        els.prepareButton.disabled = false;
+        els.phaseNote.textContent = staticMode
+          ? "Static mode is fully active in this build. LLM mode is shown only to preserve the Phase 2 switch contract and currently resets into a placeholder state."
+          : "LLM mode is intentionally left inactive in this phase build. Switching here clears the session state but does not make external model calls.";
+
+        if (!prepared && staticMode && !running) {
+          els.stepButton.disabled = false;
+          els.runButton.disabled = false;
+        }
+      }
+
+      function resetState(message, tone) {
+        stopAutoRun();
+        state.session = null;
+        state.trainingResult = null;
+        state.preparedConfig = null;
+        els.sessionLengthLabel.textContent = "Not prepared";
+        els.currentPeriodLabel.textContent = "0";
+        setStatus(message || "State cleared.", tone || "");
+        refreshOutputs();
+        syncControls();
+      }
+
+      function prepareSession() {
+        var config = getConfig();
+        var sessionRng;
+        var periods;
+        var agentA;
+        var agentB;
+        var trainingRng;
+
+        stopAutoRun();
+        renderModeReference();
+
+        if (config.phase !== "static") {
+          resetState("LLM mode is not wired in this non-API build yet. Switching phase correctly clears the prior session.", "warning");
+          return false;
+        }
+
+        sessionRng = makeSeededOffset(config.seed, 901);
+        periods = config.horizon === "fixed"
+          ? config.fixedPeriods
+          : Sim.drawSessionLength(config.continuationProbability, sessionRng);
+
+        agentA = buildAgent(config.agentAKind, "A", config);
+        agentB = buildAgent(config.agentBKind, "B", config);
+
+        if (config.agentAKind === "q-learning") {
+          agentA.setEvaluationEpsilon(config.q.evaluationEpsilon);
+        }
+        if (config.agentBKind === "q-learning") {
+          agentB.setEvaluationEpsilon(config.q.evaluationEpsilon);
+        }
+
+        if ((config.agentAKind === "q-learning" || config.agentBKind === "q-learning") && config.q.pretrainingEpisodes > 0) {
+          trainingRng = makeSeededOffset(config.seed, 1901);
+          state.trainingResult = Sim.trainAgents({
+            mode: config.mode,
+            treatment: config.treatment,
+            episodes: config.q.pretrainingEpisodes,
+            periods: config.horizon === "fixed" ? config.fixedPeriods : null,
+            continuationProbability: config.continuationProbability,
+            agentA: agentA,
+            agentB: agentB,
+            rng: trainingRng
+          });
+        } else {
+          state.trainingResult = {
+            episodes: 0,
+            totalRounds: 0,
+            averageEpisodeMarketKappa: 0,
+            diagnosticsA: typeof agentA.getDiagnostics === "function" ? agentA.getDiagnostics() : null,
+            diagnosticsB: typeof agentB.getDiagnostics === "function" ? agentB.getDiagnostics() : null
+          };
+        }
+
+        if (config.agentAKind === "q-learning") {
+          agentA.setTrainingMode(false);
+        }
+        if (config.agentBKind === "q-learning") {
+          agentB.setTrainingMode(false);
+        }
+
+        state.session = Sim.createSession({
+          mode: config.mode,
+          treatment: config.treatment,
+          periods: periods,
+          continuationProbability: config.continuationProbability,
+          agentA: agentA,
+          agentB: agentB,
+          training: false,
+          rng: sessionRng
+        });
+        state.preparedConfig = config;
+
+        els.sessionLengthLabel.textContent = config.horizon === "fixed"
+          ? periods + " periods"
+          : "T = " + periods + " from geometric draw";
+        els.currentPeriodLabel.textContent = "0";
+        setStatus(
+          config.horizon === "fixed"
+            ? "Prepared a " + periods + "-period session in static mode."
+            : "Prepared a stochastic-horizon session with realized T = " + periods + ".",
+          "success"
+        );
+        refreshOutputs();
+        syncControls();
+        return true;
+      }
+
+      function stepSession() {
+        var row;
+
+        if (!state.session && !prepareSession()) {
+          return;
+        }
+
+        if (!state.session) {
+          return;
+        }
+
+        row = state.session.step();
+        if (!row) {
+          setStatus("Session is already complete. Reset or prepare a new one to continue.", "warning");
+          stopAutoRun();
+          syncControls();
+          return;
+        }
+
+        refreshOutputs();
+
+        if (state.session.isComplete()) {
+          stopAutoRun();
+          setStatus("Session complete. The charts and table now show the full realized path.", "success");
+        } else {
+          setStatus("Advanced to period " + row.period + " of " + state.session.totalPeriods + ".", "");
+        }
+
+        syncControls();
+      }
+
+      function runSessionAuto() {
+        var config;
+
+        if (!state.session && !prepareSession()) {
+          return;
+        }
+
+        if (!state.session || state.timer) {
+          return;
+        }
+
+        config = state.preparedConfig;
+        setStatus("Running session live period by period.", "");
+
+        (function advance() {
+          stepSession();
+          if (!state.session || state.session.isComplete()) {
+            stopAutoRun();
+            syncControls();
+            return;
+          }
+          state.timer = setTimeout(advance, config.speedMs);
+          syncControls();
+        }());
+      }
+
+      function handleConfigChange(message) {
+        renderModeReference();
+        resetState(message || "Configuration changed. Session state cleared to avoid stale history.", "");
+      }
+
+      function applyTheme(theme) {
+        doc.documentElement.setAttribute("data-theme", theme);
+        if (state.session) {
+          renderCharts(state.session.getRows().slice(), state.preparedConfig.mode);
+        } else {
+          renderCharts([], getConfig().mode);
+        }
+      }
+
+      function attachEvents() {
+        var configInputs = [
+          els.phaseStatic,
+          els.phaseLlm,
+          els.modeSelect,
+          els.treatmentSelect,
+          els.agentASelect,
+          els.agentBSelect,
+          els.fixedPeriods,
+          els.continuationProbability,
+          els.seedInput,
+          els.speedSelect,
+          els.pretrainingEpisodes,
+          els.learningRate,
+          els.discountFactor,
+          els.epsilon0,
+          els.epsilonDecay,
+          els.evaluationEpsilon,
+          els.actionCount,
+          els.actionPadding
+        ];
+
+        configInputs.forEach(function (input) {
+          input.addEventListener("change", function () {
+            handleConfigChange("Configuration changed. Session state cleared to avoid stale history.");
+            syncControls();
+          });
+        });
+
+        doc.querySelectorAll('input[name="horizon"]').forEach(function (input) {
+          input.addEventListener("change", function () {
+            handleConfigChange("Horizon setting changed. The session was reset.");
+            syncControls();
+          });
+        });
+
+        els.prepareButton.addEventListener("click", function () {
+          prepareSession();
+        });
+
+        els.stepButton.addEventListener("click", function () {
+          stopAutoRun();
+          stepSession();
+        });
+
+        els.runButton.addEventListener("click", function () {
+          runSessionAuto();
+        });
+
+        els.stopButton.addEventListener("click", function () {
+          stopAutoRun();
+          setStatus("Auto-run stopped. You can continue stepping manually.", "warning");
+          syncControls();
+        });
+
+        els.resetButton.addEventListener("click", function () {
+          resetState("Manual reset complete.", "");
+        });
+
+        els.themeSwitch.addEventListener("change", function () {
+          applyTheme(els.themeSwitch.checked ? "dark" : "light");
+        });
+      }
+
+      renderModeReference();
+      applyTheme("light");
+      attachEvents();
+      resetState("Configure a phase, prepare a session, and then step or run it live.", "");
+    }());
+  </script>
+</body>
+</html>

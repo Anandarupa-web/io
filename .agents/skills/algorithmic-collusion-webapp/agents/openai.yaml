@@ -1,0 +1,7 @@
+interface:
+  display_name: "Algorithmic Collusion Web App"
+  short_description: "Build the collusion simulation app"
+  default_prompt: "Use $algorithmic-collusion-webapp to build, review, or extend the algorithmic collusion simulation web app from master_specification.md."
+
+policy:
+  allow_implicit_invocation: true
